@@ -1,8 +1,10 @@
 // --- CONFIGURATION FreePBX ---
 const SIP_DOMAIN = 'freepbx.omfomf.dyndns.org';
 const WS_SERVER  = 'wss://freepbx.omfomf.dyndns.org:8089/ws';
-const EXTENSION  = '414';
-const PASSWORD   = '1234az';
+const EXTENSION  = '1001';
+//const EXTENSION  = '1005';
+ //const PASSWORD   = '1234az';
+const PASSWORD   = 'chraga1996kabbaj';
 
 let currentSession = null;
 let activeTargetNumber = '';
