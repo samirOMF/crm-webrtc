@@ -13,7 +13,12 @@
         <!-- Grand Titre -->
         <h1>Client : ORGANISATION EN MONTAGES FINANCIERS</h1>
 
-        <!-- Section Contacts -->
+        <form id="sipLogin" class="form-group">
+            <label for="sipPassword">Extension 200</label>
+            <input id="sipPassword" type="password" required autocomplete="current-password" placeholder="Mot de passe SIP">
+            <button class="btn-primary" type="submit">Se connecter</button>
+        </form>
+        <p id="sipState" role="status">Connexion requise</p>
         <div class="contacts-header">
             <h2>Contacts</h2>
             <button class="btn-add" onclick="openAddModal()">+ Ajouter</button>
@@ -21,10 +26,7 @@
 
         <!-- Liste des contacts -->
         <div id="contactsList" class="contacts-list">
-            <div class="contact-card">
-                <span class="contact-name">Samir</span>
-                <span class="contact-phone" onclick="openCallModal('Samir', '0654643676')">📞 0654643676</span>
-            </div>
+            <p id="emptyMsg">Ajoutez un contact pour appeler.</p>
         </div>
     </div>
 

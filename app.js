@@ -1,55 +1,50 @@
 // --- CONFIGURATION FreePBX ---
 const SIP_DOMAIN = 'freepbx.omfomf.dyndns.org';
 const WS_SERVER  = 'wss://freepbx.omfomf.dyndns.org:8089/ws';
-const EXTENSION  = '1005';
-//const EXTENSION  = '1005';
- //const PASSWORD   = '1234az';
-const PASSWORD   = '1234az';
+const EXTENSION  = '200';
 
 let currentSession = null;
 let activeTargetNumber = '';
+let userAgent;
+const login = document.getElementById('sipLogin');
+const state = document.getElementById('sipState');
 
-console.log("🚀 Initialisation du client WebRTC...");
+function connectSip(password) {
+    if (userAgent) userAgent.stop();
+    const ua = new JsSIP.UA({
+        sockets: [new JsSIP.WebSocketInterface(WS_SERVER)],
+        uri: `sip:${EXTENSION}@${SIP_DOMAIN}`,
+        password,
+        display_name: `Extension ${EXTENSION}`,
+        register: true
+    });
+    userAgent = ua;
+    function status(message, retry = false) {
+        if (ua !== userAgent) return;
+        state.textContent = message;
+        login.hidden = !retry;
+    }
+    status('Connexion en cours...');
+    ua.on('registered', () => status('Extension 200 connectée'));
+    ua.on('registrationFailed', () => status('Échec de connexion. Vérifiez vos identifiants.', true));
+    ua.on('disconnected', () => status('Serveur déconnecté.', true));
+    ua.on('unregistered', () => status('Extension déconnectée.', true));
+    ua.start();
+}
 
-// --- INITIALISATION JsSIP ---
-const socket = new JsSIP.WebSocketInterface(WS_SERVER);
-const configuration = {
-  sockets: [socket],
-  uri: `sip:${EXTENSION}@${SIP_DOMAIN}`,
-  password: PASSWORD,
-  display_name: `Extension ${EXTENSION}`,
-  register: true
-};
-
-const userAgent = new JsSIP.UA(configuration);
-
-// --- LOGS DE DÉBOGAGE CONSOLE ---
-userAgent.on('connecting', () => {
-  console.log('🔄 Connexion en cours au serveur WebSocket FreePBX...');
+login.addEventListener('submit', event => {
+    event.preventDefault();
+    const field = document.getElementById('sipPassword');
+    const password = field.value;
+    field.value = '';
+    if (password) connectSip(password);
 });
 
-userAgent.on('connected', () => {
-  console.log('✅ Connecté au serveur WebSocket ! Tentative d\'enregistrement SIP...');
-});
-
-userAgent.on('disconnected', () => {
-  console.warn('❌ Déconnecté du serveur WebSocket FreePBX.');
-});
-
-userAgent.on('registered', () => {
-  console.log('🎉 SUCCÈS : Extension SIP enregistrée avec succès sur FreePBX !');
-});
-
-userAgent.on('unregistered', () => {
-  console.warn('⚠️ Extension SIP désenregistrée.');
-});
-
-userAgent.on('registrationFailed', (data) => {
-  console.error('💥 ÉCHEC D\'ENREGISTREMENT SIP :', data.cause);
-});
-
-// Démarrer le client SIP
-userAgent.start();
+if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) {
+    const local = document.createElement('script');
+    local.src = 'sip.local.js';
+    document.head.appendChild(local);
+}
 
 // --- GESTION DES MODALES ---
 function openAddModal() {
@@ -88,25 +83,32 @@ function saveContact() {
         return;
     }
 
-    const emptyMsg = document.getElementById('emptyMsg');
-    if (emptyMsg) emptyMsg.style.display = 'none';
+    addContact(name, phone);
+    closeAddModal();
+}
 
-    const list = document.getElementById('contactsList');
+function addContact(name, phone) {
+    document.getElementById('emptyMsg').hidden = true;
     const card = document.createElement('div');
     card.className = 'contact-card';
-    card.innerHTML = `
-        <span class="contact-name">${name}</span>
-        <span class="contact-phone" onclick="openCallModal('${name}', '${phone}')">📞 ${phone}</span>
-    `;
-
-    list.appendChild(card);
-    console.log(`👤 Contact ajouté : ${name} (${phone})`);
-    closeAddModal();
+    const label = document.createElement('span');
+    label.className = 'contact-name';
+    label.textContent = name;
+    const number = document.createElement('span');
+    number.className = 'contact-phone';
+    number.textContent = phone;
+    number.onclick = () => openCallModal(name, phone);
+    card.append(label, number);
+    document.getElementById('contactsList').appendChild(card);
 }
 
 // --- GESTION DES APPELS WEBRTC ET LOGS ---
 function startCall() {
     if (!activeTargetNumber) return;
+    if (!userAgent || !userAgent.isRegistered()) {
+        document.getElementById('callStatus').innerText = 'Connectez votre extension avant de lancer un appel.';
+        return;
+    }
 
     console.log(`📞 Lancement de l'appel vers : ${activeTargetNumber}`);
 
